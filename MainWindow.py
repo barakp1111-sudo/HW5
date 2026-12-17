@@ -34,7 +34,12 @@ class MainWindow(QWidget):
         main_layout.addWidget(self.body1_widget)
 
     def body1_temperature_changed(self):
-        pass
+        #השינוי של השלב הזה: חישוב עוצמת האדום ועדכון הצבע
+        temperature = self.body1_slider.value()
+        red_value = int(temperature * 255 / 200)
+        self.body1_widget.setStyleSheet(
+            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px;"
+        )
 
 
 if __name__ == "__main__":
