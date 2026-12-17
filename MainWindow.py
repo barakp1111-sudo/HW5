@@ -77,9 +77,8 @@ class MainWindow(QWidget):
         conductor_container.setFixedSize(140, 180)
         conductor_layout = QVBoxLayout(conductor_container)
         conductor_layout.setContentsMargins(0, 0, 0, 0)
-        conductor_layout.setSpacing(0)  # <-- עודכן כדי לשלוט במרווחים מעל המוליך
+        conductor_layout.setSpacing(0)
 
-        # <-- חדש (סעיף 13): שדה מספרי למוליכות מעל המוליך
         self.conductivity_spin = QDoubleSpinBox()
         self.conductivity_spin.setRange(0.01, 1000.0)
         self.conductivity_spin.setDecimals(2)
@@ -91,7 +90,6 @@ class MainWindow(QWidget):
         self.conductor_widget.setFixedSize(140, 36)
         self.conductor_widget.setStyleSheet("background-color: #94A3B8;")
 
-        # <-- עודכן (סעיף 13): מיקום המוליכות מעל המוליך תוך שמירה על המוליך במרכז הגופים
         conductor_layout.addSpacing(30)
         conductor_layout.addWidget(
             self.conductivity_spin, 0, Qt.AlignmentFlag.AlignHCenter
@@ -160,6 +158,21 @@ class MainWindow(QWidget):
         main_layout.addLayout(body2_column)
         main_layout.addSpacing(20)
         main_layout.addWidget(self.body2_slider, 0, Qt.AlignmentFlag.AlignTop)
+
+        # <-- חדש (סעיף 14): הגדרת ערכי ברירת המחדל לאחר יצירת כל הווידג'טים
+        self.body1_mass_spin.setValue(10.0)
+        self.body1_heat_capacity_spin.setValue(0.4)
+        self.body1_slider.setValue(200)
+
+        self.body2_mass_spin.setValue(10.0)
+        self.body2_heat_capacity_spin.setValue(0.4)
+        self.body2_slider.setValue(0)
+
+        self.conductivity_spin.setValue(1.0)
+
+        # סנכרון ראשוני של הצבעים והמספרים מול הסליידרים
+        self.body1_temperature_changed()
+        self.body2_temperature_changed()
 
     def body1_temperature_changed(self):
         temperature = self.body1_slider.value()
