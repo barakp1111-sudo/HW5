@@ -1,3 +1,5 @@
+from pathlib import Path  # <-- חדש: לטעינת style.qss בצורה אמינה
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
@@ -16,16 +18,18 @@ class MainWindow(QWidget):
         super().__init__()
         self.setupUI()
 
-    # <-- חדש (סעיף 15): פונקציית עזר לתווית קטנה וממורכזת מעל כל שדה
     def make_field_label(self, text):
         label = QLabel(text)
+        label.setObjectName("fieldLabel")  # <-- חדש: קישור לעיצוב התווית ב-QSS
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        label.setFixedHeight(18)
+        label.setFixedHeight(20)
         return label
 
     def setupUI(self):
+        self.setObjectName("mainWindow")  # <-- חדש: רקע תכלת הדרגתי לחלון
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(740, 480)  # <-- הוגדל מעט כדי להכיל את התוויות בנוחות
+        self.resize(740, 500)
 
         main_layout = QHBoxLayout(self)
         main_layout.setContentsMargins(40, 35, 40, 35)
@@ -41,7 +45,6 @@ class MainWindow(QWidget):
         self.body1_slider.setFixedHeight(180)
         self.body1_slider.valueChanged.connect(self.body1_temperature_changed)
 
-        # <-- חדש: עמודה שמיישרת את הסליידר בדיוק מול גוף 1 (מתחת לכותרת)
         body1_slider_column = QVBoxLayout()
         body1_slider_column.setSpacing(0)
         body1_slider_column.addSpacing(30)
@@ -50,19 +53,19 @@ class MainWindow(QWidget):
         )
         body1_slider_column.addStretch()
 
-        # <-- חדש (סעיף 15): כותרת לגוף 1
         self.body1_title = QLabel("Body 1")
+        self.body1_title.setObjectName("bodyTitle")  # <-- חדש
         self.body1_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body1_title.setFixedHeight(22)
-        self.body1_title.setStyleSheet("font-weight: bold;")
 
         self.body1_widget = QLabel()
-        self.body1_widget.setFixedSize(150, 180)  # <-- הורחב ל-150px
+        self.body1_widget.setFixedSize(150, 180)
         self.body1_widget.setStyleSheet(
-            "background-color: rgb(0, 0, 0); border-radius: 10px;"
+            "background-color: rgb(0, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
         )
 
         self.body1_temp_display = QDoubleSpinBox()
+        self.body1_temp_display.setObjectName("tempDisplay")  # <-- חדש
         self.body1_temp_display.setRange(0.0, 200.0)
         self.body1_temp_display.setDecimals(1)
         self.body1_temp_display.setValue(0.0)
@@ -95,21 +98,21 @@ class MainWindow(QWidget):
         body1_column.addSpacing(8)
         body1_column.addWidget(self.body1_widget)
         body1_column.addSpacing(14)
-        body1_column.addWidget(self.make_field_label("Temperature (°C)"))  # <-- חדש
+        body1_column.addWidget(self.make_field_label("Temperature (°C)"))
         body1_column.addSpacing(2)
         body1_column.addWidget(self.body1_temp_display)
         body1_column.addSpacing(8)
-        body1_column.addWidget(self.make_field_label("Mass (g)"))          # <-- חדש
+        body1_column.addWidget(self.make_field_label("Mass (g)"))
         body1_column.addSpacing(2)
         body1_column.addWidget(self.body1_mass_spin)
         body1_column.addSpacing(8)
-        body1_column.addWidget(self.make_field_label("Heat cap. (J/g·°C)"))  # <-- חדש
+        body1_column.addWidget(self.make_field_label("Heat cap. (J/g·°C)"))
         body1_column.addSpacing(2)
         body1_column.addWidget(self.body1_heat_capacity_spin)
 
         # --- אמצע: המוליך וערך המוליכות ---
         conductor_container = QWidget()
-        conductor_container.setFixedSize(140, 210)  # <-- מיושר בגובה עם הכותרת + הגוף
+        conductor_container.setFixedSize(140, 210)
         conductor_layout = QVBoxLayout(conductor_container)
         conductor_layout.setContentsMargins(0, 0, 0, 0)
         conductor_layout.setSpacing(0)
@@ -122,17 +125,16 @@ class MainWindow(QWidget):
         self.conductivity_spin.setFixedWidth(110)
 
         self.conductor_widget = QLabel()
+        self.conductor_widget.setObjectName("conductor")  # <-- חדש: עיצוב ב-QSS
         self.conductor_widget.setFixedSize(140, 36)
-        self.conductor_widget.setStyleSheet("background-color: #94A3B8;")
 
-        # <-- עודכן: תווית מעל המוליכות ושמירה על המוליך במרכז הגופים
         conductor_layout.addSpacing(32)
         conductor_layout.addWidget(self.make_field_label("Conductivity (W/°C)"))
         conductor_layout.addSpacing(4)
         conductor_layout.addWidget(
             self.conductivity_spin, 0, Qt.AlignmentFlag.AlignHCenter
         )
-        conductor_layout.addSpacing(22)
+        conductor_layout.addSpacing(20)
         conductor_layout.addWidget(self.conductor_widget)
         conductor_layout.addStretch()
 
@@ -148,7 +150,6 @@ class MainWindow(QWidget):
         self.body2_slider.setFixedHeight(180)
         self.body2_slider.valueChanged.connect(self.body2_temperature_changed)
 
-        # <-- חדש: עמודה שמיישרת את הסליידר בדיוק מול גוף 2
         body2_slider_column = QVBoxLayout()
         body2_slider_column.setSpacing(0)
         body2_slider_column.addSpacing(30)
@@ -157,19 +158,19 @@ class MainWindow(QWidget):
         )
         body2_slider_column.addStretch()
 
-        # <-- חדש (סעיף 15): כותרת לגוף 2
         self.body2_title = QLabel("Body 2")
+        self.body2_title.setObjectName("bodyTitle")  # <-- חדש
         self.body2_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body2_title.setFixedHeight(22)
-        self.body2_title.setStyleSheet("font-weight: bold;")
 
         self.body2_widget = QLabel()
         self.body2_widget.setFixedSize(150, 180)
         self.body2_widget.setStyleSheet(
-            "background-color: rgb(0, 0, 0); border-radius: 10px;"
+            "background-color: rgb(0, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
         )
 
         self.body2_temp_display = QDoubleSpinBox()
+        self.body2_temp_display.setObjectName("tempDisplay")  # <-- חדש
         self.body2_temp_display.setRange(0.0, 200.0)
         self.body2_temp_display.setDecimals(1)
         self.body2_temp_display.setValue(0.0)
@@ -202,15 +203,15 @@ class MainWindow(QWidget):
         body2_column.addSpacing(8)
         body2_column.addWidget(self.body2_widget)
         body2_column.addSpacing(14)
-        body2_column.addWidget(self.make_field_label("Temperature (°C)"))  # <-- חדש
+        body2_column.addWidget(self.make_field_label("Temperature (°C)"))
         body2_column.addSpacing(2)
         body2_column.addWidget(self.body2_temp_display)
         body2_column.addSpacing(8)
-        body2_column.addWidget(self.make_field_label("Mass (g)"))          # <-- חדש
+        body2_column.addWidget(self.make_field_label("Mass (g)"))
         body2_column.addSpacing(2)
         body2_column.addWidget(self.body2_mass_spin)
         body2_column.addSpacing(8)
-        body2_column.addWidget(self.make_field_label("Heat cap. (J/g·°C)"))  # <-- חדש
+        body2_column.addWidget(self.make_field_label("Heat cap. (J/g·°C)"))
         body2_column.addSpacing(2)
         body2_column.addWidget(self.body2_heat_capacity_spin)
 
@@ -242,7 +243,7 @@ class MainWindow(QWidget):
         temperature = self.body1_slider.value()
         red_value = int(temperature * 255 / 200)
         self.body1_widget.setStyleSheet(
-            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px;"
+            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
         )
         self.body1_temp_display.setValue(temperature)
 
@@ -250,13 +251,20 @@ class MainWindow(QWidget):
         temperature = self.body2_slider.value()
         red_value = int(temperature * 255 / 200)
         self.body2_widget.setStyleSheet(
-            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px;"
+            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
         )
         self.body2_temp_display.setValue(temperature)
 
 
 if __name__ == "__main__":
     app = QApplication()
+    app.setStyle("Fusion")  # <-- חדש: מבטיח רינדור נקי של QSS ב-Windows
+
+    # <-- חדש: טעינת קובץ העיצוב style.qss לכל החלונות
+    style_path = Path(__file__).with_name("style.qss")
+    if style_path.exists():
+        app.setStyleSheet(style_path.read_text(encoding="utf-8"))
+
     window = MainWindow()
     window.show()
     app.exec()

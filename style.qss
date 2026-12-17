@@ -1,0 +1,107 @@
+/* עיצוב תכלת-שמיים בהיר, נקי ושמח לכל חלונות התוכנית */
+
+QWidget {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 13px;
+    color: #0F3556;
+}
+
+QWidget#mainWindow {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 #F0F9FF,
+        stop: 1 #CBEAFE
+    );
+}
+
+QLabel {
+    background-color: transparent;
+}
+
+QLabel#bodyTitle {
+    font-size: 15px;
+    font-weight: bold;
+    color: #0369A1;
+}
+
+QLabel#fieldLabel {
+    font-size: 11px;
+    font-weight: bold;
+    color: #1E5680;
+}
+
+QLabel#conductor {
+    background-color: #94A3B8;
+    border-top: 2px solid #E2E8F0;
+    border-bottom: 2px solid #64748B;
+}
+
+QDoubleSpinBox {
+    background-color: #FFFFFF;
+    border: 1.5px solid #7DD3FC;
+    border-radius: 8px;
+    padding: 4px 6px;
+    color: #0F3556;
+    font-size: 13px;
+    min-height: 22px;
+}
+
+QDoubleSpinBox:focus {
+    border: 2px solid #0284C7;
+}
+
+QDoubleSpinBox#tempDisplay {
+    background-color: #E0F2FE;
+    border: 1.5px solid #38BDF8;
+    color: #0369A1;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+QSlider::groove:vertical {
+    background: #BAE6FD;
+    width: 8px;
+    border-radius: 4px;
+}
+
+QSlider::add-page:vertical {
+    background: #0EA5E9;
+    border-radius: 4px;
+}
+
+QSlider::sub-page:vertical {
+    background: #E0F2FE;
+    border-radius: 4px;
+}
+
+QSlider::handle:vertical {
+    background: #FFFFFF;
+    border: 2px solid #0284C7;
+    height: 16px;
+    width: 16px;
+    margin: 0 -6px;
+    border-radius: 10px;
+}
+
+QSlider::handle:vertical:hover {
+    background: #E0F2FE;
+    border-color: #0369A1;
+}
+
+QPushButton {
+    background-color: #0EA5E9;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 18px;
+    font-weight: bold;
+    font-size: 13px;
+}
+
+QPushButton:hover {
+    background-color: #0284C7;
+}
+
+QPushButton:pressed {
+    background-color: #0369A1;
+}
