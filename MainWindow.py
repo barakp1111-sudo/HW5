@@ -1,12 +1,13 @@
-from pathlib import Path  # <-- חדש: לטעינת style.qss בצורה אמינה
+from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer  # <-- חדש: הוספת QTimer
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
+    QPushButton,  # <-- חדש: הוספת כפתור
     QSlider,
     QVBoxLayout,
     QWidget,
@@ -16,25 +17,37 @@ from PySide6.QtWidgets import (
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
+        self.tick_count = 0  # <-- חדש: מונה לבדיקת קצב הטיימר בטרמינל
+
+        # <-- חדש: יצירת טיימר לא-חוסם בקצב 10 הרץ (100ms בין תקתוק לתקתוק)
+        self.timer = QTimer(self)
+        self.timer.setInterval(100)
+        self.timer.timeout.connect(self.on_timer_tick)
+
         self.setupUI()
 
     def make_field_label(self, text):
         label = QLabel(text)
-        label.setObjectName("fieldLabel")  # <-- חדש: קישור לעיצוב התווית ב-QSS
+        label.setObjectName("fieldLabel")
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         label.setFixedHeight(20)
         return label
 
     def setupUI(self):
-        self.setObjectName("mainWindow")  # <-- חדש: רקע תכלת הדרגתי לחלון
+        self.setObjectName("mainWindow")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(740, 500)
+        self.resize(740, 560)  # <-- עודכן: הוגדל מעט בגובה עבור כפתור Start/Stop
 
-        main_layout = QHBoxLayout(self)
-        main_layout.setContentsMargins(40, 35, 40, 35)
-        main_layout.setSpacing(0)
-        main_layout.setAlignment(
+        # <-- חדש: פריסה אנכית חיצונית (שורה עליונה: גופים, שורה תחתונה: כפתור)
+        outer_layout = QVBoxLayout(self)
+        outer_layout.setContentsMargins(40, 35, 40, 30)
+        outer_layout.setSpacing(24)
+
+        bodies_layout = QHBoxLayout()
+        bodies_layout.setContentsMargins(0, 0, 0, 0)
+        bodies_layout.setSpacing(0)
+        bodies_layout.setAlignment(
             Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop
         )
 
@@ -54,7 +67,7 @@ class MainWindow(QWidget):
         body1_slider_column.addStretch()
 
         self.body1_title = QLabel("Body 1")
-        self.body1_title.setObjectName("bodyTitle")  # <-- חדש
+        self.body1_title.setObjectName("bodyTitle")
         self.body1_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body1_title.setFixedHeight(22)
 
@@ -65,7 +78,7 @@ class MainWindow(QWidget):
         )
 
         self.body1_temp_display = QDoubleSpinBox()
-        self.body1_temp_display.setObjectName("tempDisplay")  # <-- חדש
+        self.body1_temp_display.setObjectName("tempDisplay")
         self.body1_temp_display.setRange(0.0, 200.0)
         self.body1_temp_display.setDecimals(1)
         self.body1_temp_display.setValue(0.0)
@@ -125,7 +138,7 @@ class MainWindow(QWidget):
         self.conductivity_spin.setFixedWidth(110)
 
         self.conductor_widget = QLabel()
-        self.conductor_widget.setObjectName("conductor")  # <-- חדש: עיצוב ב-QSS
+        self.conductor_widget.setObjectName("conductor")
         self.conductor_widget.setFixedSize(140, 36)
 
         conductor_layout.addSpacing(32)
@@ -159,7 +172,7 @@ class MainWindow(QWidget):
         body2_slider_column.addStretch()
 
         self.body2_title = QLabel("Body 2")
-        self.body2_title.setObjectName("bodyTitle")  # <-- חדש
+        self.body2_title.setObjectName("bodyTitle")
         self.body2_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.body2_title.setFixedHeight(22)
 
@@ -170,7 +183,7 @@ class MainWindow(QWidget):
         )
 
         self.body2_temp_display = QDoubleSpinBox()
-        self.body2_temp_display.setObjectName("tempDisplay")  # <-- חדש
+        self.body2_temp_display.setObjectName("tempDisplay")
         self.body2_temp_display.setRange(0.0, 200.0)
         self.body2_temp_display.setDecimals(1)
         self.body2_temp_display.setValue(0.0)
@@ -215,14 +228,27 @@ class MainWindow(QWidget):
         body2_column.addSpacing(2)
         body2_column.addWidget(self.body2_heat_capacity_spin)
 
-        # הרכבת הפריסה הראשית
-        main_layout.addLayout(body1_slider_column)
-        main_layout.addSpacing(20)
-        main_layout.addLayout(body1_column)
-        main_layout.addLayout(middle_column)
-        main_layout.addLayout(body2_column)
-        main_layout.addSpacing(20)
-        main_layout.addLayout(body2_slider_column)
+        # הרכבת אזור הגופים
+        bodies_layout.addLayout(body1_slider_column)
+        bodies_layout.addSpacing(20)
+        bodies_layout.addLayout(body1_column)
+        bodies_layout.addLayout(middle_column)
+        bodies_layout.addLayout(body2_column)
+        bodies_layout.addSpacing(20)
+        bodies_layout.addLayout(body2_slider_column)
+
+        # <-- חדש: שורת כפתור Start/Stop בתחתית
+        controls_layout = QHBoxLayout()
+        controls_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+
+        self.start_stop_button = QPushButton("Start")
+        self.start_stop_button.setFixedWidth(160)
+        self.start_stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.start_stop_button.clicked.connect(self.toggle_simulation)
+        controls_layout.addWidget(self.start_stop_button)
+
+        outer_layout.addLayout(bodies_layout)
+        outer_layout.addLayout(controls_layout)
 
         # הגדרת ערכי ברירת המחדל לאחר יצירת כל הווידג'טים
         self.body1_mass_spin.setValue(10.0)
@@ -255,12 +281,28 @@ class MainWindow(QWidget):
         )
         self.body2_temp_display.setValue(temperature)
 
+    # <-- חדש: הפעלה ועצירה של הטיימר בלחיצה על הכפתור
+    def toggle_simulation(self):
+        if self.timer.isActive():
+            self.timer.stop()
+            self.start_stop_button.setText("Start")
+            print("Simulation stopped.")
+        else:
+            self.tick_count = 0
+            self.timer.start()
+            self.start_stop_button.setText("Stop")
+            print("Simulation started (10 Hz test).")
+
+    # <-- חדש: פונקציה שרצה בכל תקתוק של הטיימר (10 פעמים בשנייה)
+    def on_timer_tick(self):
+        self.tick_count += 1
+        print(f"Tick {self.tick_count} ({self.tick_count * 0.1:.1f}s)")
+
 
 if __name__ == "__main__":
     app = QApplication()
-    app.setStyle("Fusion")  # <-- חדש: מבטיח רינדור נקי של QSS ב-Windows
+    app.setStyle("Fusion")
 
-    # <-- חדש: טעינת קובץ העיצוב style.qss לכל החלונות
     style_path = Path(__file__).with_name("style.qss")
     if style_path.exists():
         app.setStyleSheet(style_path.read_text(encoding="utf-8"))
