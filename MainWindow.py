@@ -18,7 +18,7 @@ class MainWindow(QWidget):
 
     def setupUI(self):
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(700, 400)  # <-- הורחב כדי להכיל את שני הגופים והמוליך
+        self.resize(700, 400)
 
         main_layout = QHBoxLayout(self)
         main_layout.setContentsMargins(40, 40, 40, 40)
@@ -72,7 +72,7 @@ class MainWindow(QWidget):
         body1_column.addWidget(self.body1_mass_spin)
         body1_column.addWidget(self.body1_heat_capacity_spin)
 
-        # --- <-- חדש (סעיף 11): אמצע - המוליך ---
+        # --- אמצע: המוליך ---
         conductor_container = QWidget()
         conductor_container.setFixedSize(140, 180)
         conductor_layout = QVBoxLayout(conductor_container)
@@ -89,7 +89,7 @@ class MainWindow(QWidget):
         middle_column.setAlignment(Qt.AlignmentFlag.AlignTop)
         middle_column.addWidget(conductor_container)
 
-        # --- <-- חדש (סעיף 11): צד ימין - גוף 2 ---
+        # --- צד ימין: גוף 2 ---
         self.body2_slider = QSlider(Qt.Orientation.Vertical)
         self.body2_slider.setRange(0, 200)
         self.body2_slider.setValue(0)
@@ -140,10 +140,10 @@ class MainWindow(QWidget):
         main_layout.addWidget(self.body1_slider, 0, Qt.AlignmentFlag.AlignTop)
         main_layout.addSpacing(20)
         main_layout.addLayout(body1_column)
-        main_layout.addLayout(middle_column)   # <-- חדש
-        main_layout.addLayout(body2_column)    # <-- חדש
-        main_layout.addSpacing(20)             # <-- חדש
-        main_layout.addWidget(self.body2_slider, 0, Qt.AlignmentFlag.AlignTop)  # <-- חדש
+        main_layout.addLayout(middle_column)
+        main_layout.addLayout(body2_column)
+        main_layout.addSpacing(20)
+        main_layout.addWidget(self.body2_slider, 0, Qt.AlignmentFlag.AlignTop)
 
     def body1_temperature_changed(self):
         temperature = self.body1_slider.value()
@@ -154,8 +154,13 @@ class MainWindow(QWidget):
         self.body1_temp_display.setValue(temperature)
 
     def body2_temperature_changed(self):
-        # <-- חדש (סעיף 11): יחובר בשלב הבא (סעיף 12)
-        pass
+        # <-- חדש (סעיף 12): חישוב עוצמת האדום ועדכון הצבע והמספר של גוף 2
+        temperature = self.body2_slider.value()
+        red_value = int(temperature * 255 / 200)
+        self.body2_widget.setStyleSheet(
+            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px;"
+        )
+        self.body2_temp_display.setValue(temperature)
 
 
 if __name__ == "__main__":
