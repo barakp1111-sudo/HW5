@@ -47,7 +47,7 @@ class GraphWindow(QWidget):
         self.canvas = FigureCanvas(self.figure)
         main_layout.addWidget(self.canvas, stretch=1)
 
-        # עמודת פקדים בצד ימין (תואמת למבנה המטלה)
+        # עמודת פקדים בצד ימין
         controls_layout = QVBoxLayout()
         controls_layout.setSpacing(10)
         controls_layout.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -179,7 +179,6 @@ class GraphWindow(QWidget):
     def draw_selected(self):
         selection = self.body_combo.currentText()
 
-        # מצב הרצה עצמאית לבדיקה (ללא MainWindow): שרטוט גל לדוגמה
         if self.main_window is None:
             times = [i * 0.1 for i in range(61)]
             t1 = [100 + 80 * math.cos(t) for t in times]
@@ -257,7 +256,6 @@ class GraphWindow(QWidget):
             ):
                 writer.writerow([f"{t:.2f}", f"{t1:.3f}", f"{t2:.3f}"])
 
-        # פתיחה אוטומטית חוצת-פלטפורמות דרך PySide6
         opened = QDesktopServices.openUrl(QUrl.fromLocalFile(filename))
         if not opened:
             QMessageBox.information(
@@ -267,8 +265,6 @@ class GraphWindow(QWidget):
             )
 
     def closeEvent(self, event):
-        if self.main_window is not None and not self.main_window._closing:
-            self.main_window.close()
         event.accept()
 
 
