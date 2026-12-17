@@ -359,8 +359,9 @@ class MainWindow(QWidget):
         self.start_stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.start_stop_button.toggled.connect(self.start_stop_toggled)
 
-        self.graph_button = QPushButton("Open Graph Window")
-        self.graph_button.setFixedWidth(185)
+        # <-- עודכן: שם הכפתור Show Graph
+        self.graph_button = QPushButton("Show Graph")
+        self.graph_button.setFixedWidth(140)
         self.graph_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.graph_button.clicked.connect(self.open_graph_window)
 
@@ -464,20 +465,30 @@ class MainWindow(QWidget):
         else:
             self.flow_label.setText(f"← {abs(power):.1f} W")
 
+    # <-- עודכן: מרכוז החלון הראשי בלבד בהפעלה
     def position_windows(self):
         screen = QApplication.primaryScreen().availableGeometry()
-        gap = 16
-        total_width = self.width() + gap + self.graph_window.width()
-        start_x = max(
-            screen.left() + 10, screen.left() + (screen.width() - total_width) // 2
-        )
+        start_x = screen.left() + (screen.width() - self.width()) // 2
         top_y = max(
             screen.top() + 20, screen.top() + (screen.height() - self.height()) // 2
         )
         self.move(start_x, top_y)
-        self.graph_window.move(start_x + self.width() + gap, top_y)
 
+    # <-- עודכן: מיקום הגרף ליד החלון הראשי ופתיחתו רק בלחיצה
     def open_graph_window(self):
+        if not self.graph_window.isVisible():
+            screen = QApplication.primaryScreen().availableGeometry()
+            gap = 16
+            graph_x = self.x() + self.width() + gap
+            if graph_x + self.graph_window.width() > screen.right():
+                graph_x = max(
+                    screen.left() + 10, self.x() - self.graph_window.width() - gap
+                )
+            graph_y = max(
+                screen.top() + 20,
+                min(self.y(), screen.bottom() - self.graph_window.height() - 10),
+            )
+            self.graph_window.move(graph_x, graph_y)
         self.graph_window.show()
         self.graph_window.raise_()
         self.graph_window.activateWindow()
@@ -665,5 +676,5 @@ if __name__ == "__main__":
     window = MainWindow()
     window.position_windows()
     window.show()
-    window.graph_window.show()
+    # <-- הוסר window.graph_window.show() כדי שייפתח רק בלחיצה על Show Graph
     app.exec()
