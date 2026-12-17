@@ -1,5 +1,14 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QSlider, QWidget
+from PySide6.QtWidgets import (
+    QAbstractSpinBox,   # <-- חדש
+    QApplication,
+    QDoubleSpinBox,     # <-- חדש
+    QHBoxLayout,
+    QLabel,
+    QSlider,
+    QVBoxLayout,        # <-- חדש
+    QWidget,
+)
 
 
 class MainWindow(QWidget):
@@ -9,7 +18,7 @@ class MainWindow(QWidget):
 
     def setupUI(self):
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(450, 320)
+        self.resize(450, 340)
 
         main_layout = QHBoxLayout(self)
         main_layout.setContentsMargins(40, 40, 40, 40)
@@ -30,11 +39,30 @@ class MainWindow(QWidget):
             "background-color: rgb(0, 0, 0); border-radius: 10px;"
         )
 
-        main_layout.addWidget(self.body1_slider)
-        main_layout.addWidget(self.body1_widget)
+        # <-- חדש (סעיף 8): ווידג'ט מספרי לקריאה בלבד מתחת לגוף
+        self.body1_temp_display = QDoubleSpinBox()
+        self.body1_temp_display.setRange(0.0, 200.0)
+        self.body1_temp_display.setDecimals(1)
+        self.body1_temp_display.setValue(0.0)
+        self.body1_temp_display.setReadOnly(True)
+        self.body1_temp_display.setButtonSymbols(
+            QAbstractSpinBox.ButtonSymbols.NoButtons
+        )
+        self.body1_temp_display.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.body1_temp_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.body1_temp_display.setFixedWidth(130)
+
+        # <-- חדש: עמודה שממקמת את המספר מתחת לגוף
+        body1_column = QVBoxLayout()
+        body1_column.setSpacing(12)
+        body1_column.setAlignment(Qt.AlignmentFlag.AlignTop)
+        body1_column.addWidget(self.body1_widget)
+        body1_column.addWidget(self.body1_temp_display)
+
+        main_layout.addWidget(self.body1_slider, 0, Qt.AlignmentFlag.AlignTop)
+        main_layout.addLayout(body1_column)
 
     def body1_temperature_changed(self):
-        #השינוי של השלב הזה: חישוב עוצמת האדום ועדכון הצבע
         temperature = self.body1_slider.value()
         red_value = int(temperature * 255 / 200)
         self.body1_widget.setStyleSheet(
