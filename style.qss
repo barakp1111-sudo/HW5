@@ -30,6 +30,18 @@ QLabel#fieldLabel {
     color: #1E5680;
 }
 
+QLabel#flowLabel {
+    font-size: 11px;
+    font-weight: bold;
+    color: #0369A1;
+}
+
+QLabel#statusLabel {
+    font-size: 12px;
+    font-weight: bold;
+    color: #0369A1;
+}
+
 QLabel#conductor {
     background-color: #94A3B8;
     border-top: 2px solid #E2E8F0;
@@ -40,10 +52,10 @@ QDoubleSpinBox {
     background-color: #FFFFFF;
     border: 1.5px solid #7DD3FC;
     border-radius: 8px;
-    padding: 4px 6px;
+    padding: 3px 6px;
     color: #0F3556;
     font-size: 13px;
-    min-height: 22px;
+    min-height: 20px;
 }
 
 QDoubleSpinBox:focus {
@@ -56,6 +68,42 @@ QDoubleSpinBox#tempDisplay {
     color: #0369A1;
     font-weight: bold;
     font-size: 14px;
+}
+
+QComboBox {
+    background-color: #FFFFFF;
+    border: 1.5px solid #7DD3FC;
+    border-radius: 8px;
+    padding: 3px 8px;
+    color: #0F3556;
+    font-size: 12px;
+    min-height: 20px;
+}
+
+QComboBox:focus {
+    border: 2px solid #0284C7;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 22px;
+    border-left: 1px solid #E0F2FE;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #FFFFFF;
+    border: 1.5px solid #7DD3FC;
+    selection-background-color: #BAE6FD;
+    selection-color: #0F3556;
+    color: #0F3556;
+}
+
+QCheckBox {
+    color: #0F3556;
+    font-size: 12px;
+    font-weight: bold;
+    spacing: 6px;
 }
 
 QSlider::groove:vertical {

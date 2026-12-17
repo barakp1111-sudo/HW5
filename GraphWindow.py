@@ -19,13 +19,12 @@ from PySide6.QtWidgets import (
 
 
 class GraphWindow(QWidget):
-    # אות שנשלח אל MainWindow כשלוחצים Clear Graph
     cleared = Signal()
 
     def __init__(self, main_window=None):
         super().__init__()
         self.main_window = main_window
-        self.runs = []  # רשימת הרצות מצטברות להשוואה על אותו גרף
+        self.runs = []
         self.setupUI()
         self.refresh_plot()
 
@@ -39,13 +38,11 @@ class GraphWindow(QWidget):
         layout.setContentsMargins(20, 20, 20, 20)
         layout.setSpacing(14)
 
-        # קנבס matplotlib תואם לערכת הצבעים התכלת
         self.figure = Figure(figsize=(6, 4.2), facecolor="#F0F9FF")
         self.ax = self.figure.add_subplot(111)
         self.canvas = FigureCanvas(self.figure)
         layout.addWidget(self.canvas)
 
-        # שורת כפתורים תחתונה
         buttons_layout = QHBoxLayout()
         buttons_layout.setSpacing(14)
         buttons_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
@@ -65,7 +62,6 @@ class GraphWindow(QWidget):
         layout.addLayout(buttons_layout)
 
     def start_new_run(self):
-        # אם ההרצה האחרונה ריקה, ממחזרים אותה במקום ליצור רשומה ריקה
         if self.runs and not self.runs[-1]["times"]:
             return
         self.runs.append({"times": [], "t1": [], "t2": []})
@@ -136,10 +132,15 @@ class GraphWindow(QWidget):
             )
             max_t = max(run["times"][-1] for run in non_empty_runs)
             self.ax.set_xlim(0, max(5.0, max_t * 1.05))
+
+            # <-- חדש: התאמה אוטומטית של ציר Y אם גופי חימום/קירור עוברים את 0-200°C
+            min_temp = min(min(min(run["t1"]), min(run["t2"])) for run in non_empty_runs)
+            max_temp = max(max(max(run["t1"]), max(run["t2"])) for run in non_empty_runs)
+            self.ax.set_ylim(min(-5.0, min_temp - 10.0), max(205.0, max_temp + 10.0))
         else:
             self.ax.set_xlim(0, 5.0)
+            self.ax.set_ylim(-5, 205)
 
-        self.ax.set_ylim(-5, 205)
         self.figure.tight_layout()
         self.canvas.draw_idle()
 
@@ -177,7 +178,6 @@ class GraphWindow(QWidget):
                         [run_number, f"{t:.2f}", f"{t1:.3f}", f"{t2:.3f}"]
                     )
 
-        # פתיחה אוטומטית של קובץ ה-CSV לאחר השמירה
         try:
             if sys.platform == "win32":
                 os.startfile(file_path)
@@ -193,7 +193,6 @@ class GraphWindow(QWidget):
             )
 
     def closeEvent(self, event):
-        # סגירת חלון הגרף סוגרת גם את החלון הראשי (ללא לולאה אינסופית)
         if self.main_window is not None and not self.main_window._closing:
             self.main_window.close()
         event.accept()
