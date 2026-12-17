@@ -13,8 +13,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from About import AboutWindow  # <-- חדש: ייבוא חלון האודות
 from Body import Body
-from GraphWindow import GraphWindow  # <-- חדש: ייבוא חלון הגרף
+from GraphWindow import GraphWindow
 
 
 class MainWindow(QWidget):
@@ -23,7 +24,7 @@ class MainWindow(QWidget):
         self.dt = 0.01
         self.elapsed_time = 0.0
         self.tick_count = 0
-        self._closing = False  # <-- חדש: דגל למניעת רקורסיה בסגירה משותפת
+        self._closing = False
 
         self.body1 = None
         self.body2 = None
@@ -32,9 +33,10 @@ class MainWindow(QWidget):
         self.timer.setInterval(10)
         self.timer.timeout.connect(self.on_timer_tick)
 
-        # <-- חדש: יצירת חלון הגרף וחיבור הסיגנל של Clear Graph
         self.graph_window = GraphWindow(main_window=self)
         self.graph_window.cleared.connect(self.on_graph_cleared)
+
+        self.about_window = None  # <-- חדש: ייווצר בלחיצה הראשונה על About
 
         self.setupUI()
 
@@ -49,7 +51,7 @@ class MainWindow(QWidget):
         self.setObjectName("mainWindow")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(720, 560)  # <-- עודכן מעט כך ששני החלונות ייכנסו זה ליד זה
+        self.resize(720, 560)
 
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(35, 35, 35, 30)
@@ -250,22 +252,28 @@ class MainWindow(QWidget):
 
         # שורת כפתורים בתחתית
         controls_layout = QHBoxLayout()
-        controls_layout.setSpacing(14)  # <-- חדש
+        controls_layout.setSpacing(14)
         controls_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         self.start_stop_button = QPushButton("Start")
-        self.start_stop_button.setFixedWidth(150)
+        self.start_stop_button.setFixedWidth(140)
         self.start_stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.start_stop_button.clicked.connect(self.toggle_simulation)
 
-        # <-- חדש: כפתור להחזרת חלון הגרף לחזית אם הוקטן או הוסתר
         self.graph_button = QPushButton("Show Graph")
-        self.graph_button.setFixedWidth(150)
+        self.graph_button.setFixedWidth(140)
         self.graph_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.graph_button.clicked.connect(self.show_graph)
 
+        # <-- חדש: כפתור פתיחת חלון About
+        self.about_button = QPushButton("About")
+        self.about_button.setFixedWidth(140)
+        self.about_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.about_button.clicked.connect(self.show_about)
+
         controls_layout.addWidget(self.start_stop_button)
-        controls_layout.addWidget(self.graph_button)  # <-- חדש
+        controls_layout.addWidget(self.graph_button)
+        controls_layout.addWidget(self.about_button)  # <-- חדש
 
         outer_layout.addLayout(bodies_layout)
         outer_layout.addLayout(controls_layout)
@@ -297,7 +305,6 @@ class MainWindow(QWidget):
         self.body1_temperature_changed()
         self.body2_temperature_changed()
 
-    # <-- חדש: מיקום נקי של שני החלונות זה ליד זה במרכז המסך
     def position_windows(self):
         screen = QApplication.primaryScreen().availableGeometry()
         gap = 16
@@ -307,13 +314,19 @@ class MainWindow(QWidget):
         self.move(start_x, top_y)
         self.graph_window.move(start_x + self.width() + gap, top_y)
 
-    # <-- חדש: הצגת חלון הגרף והבאתו לחזית
     def show_graph(self):
         self.graph_window.show()
         self.graph_window.raise_()
         self.graph_window.activateWindow()
 
-    # <-- חדש: איפוס שעון הסימולציה כשהמשתמש לוחץ Clear Graph
+    # <-- חדש: פתיחת חלון About (לא חוסם את הסימולציה)
+    def show_about(self):
+        if self.about_window is None:
+            self.about_window = AboutWindow(parent=self)
+        self.about_window.show()
+        self.about_window.raise_()
+        self.about_window.activateWindow()
+
     def on_graph_cleared(self):
         self.elapsed_time = 0.0
         self.tick_count = 0
@@ -350,10 +363,9 @@ class MainWindow(QWidget):
         if self.timer.isActive():
             self.timer.stop()
             self.start_stop_button.setText("Start")
-            self.graph_window.refresh_plot()  # <-- חדש: רענון סופי של הנקודה האחרונה
+            self.graph_window.refresh_plot()
             print("Simulation stopped.")
         else:
-            # <-- חדש: סנכרון מסה/קיבול ופתיחת הרצה חדשה בגרף עם נקודת התחלה
             self.body1.mass = self.body1_mass_spin.value()
             self.body1.heat_capacity = self.body1_heat_capacity_spin.value()
             self.body2.mass = self.body2_mass_spin.value()
@@ -405,7 +417,6 @@ class MainWindow(QWidget):
         self.tick_count += 1
         self.elapsed_time += self.dt
 
-        # <-- חדש: שמירת כל נקודה ב-100Hz ורענון גרפי חלק כל 0.1 שניות
         self.graph_window.add_data_point(
             self.elapsed_time,
             new_t1,
@@ -418,7 +429,6 @@ class MainWindow(QWidget):
                 f"t={self.elapsed_time:.1f}s | Body 1: {new_t1:.2f}°C | Body 2: {new_t2:.2f}°C | Sum: {new_t1 + new_t2:.2f}°C"
             )
 
-    # <-- חדש: סגירת MainWindow עוצרת את הטיימר וסוגרת גם את GraphWindow
     def closeEvent(self, event):
         if not self._closing:
             self._closing = True
@@ -437,7 +447,7 @@ if __name__ == "__main__":
         app.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
     window = MainWindow()
-    window.position_windows()  # <-- חדש
+    window.position_windows()
     window.show()
-    window.graph_window.show()  # <-- חדש: פתיחת שני החלונות יחד
+    window.graph_window.show()
     app.exec()
