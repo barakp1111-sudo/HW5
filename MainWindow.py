@@ -72,17 +72,33 @@ class MainWindow(QWidget):
         body1_column.addWidget(self.body1_mass_spin)
         body1_column.addWidget(self.body1_heat_capacity_spin)
 
-        # --- אמצע: המוליך ---
+        # --- אמצע: המוליך וערך המוליכות ---
         conductor_container = QWidget()
         conductor_container.setFixedSize(140, 180)
         conductor_layout = QVBoxLayout(conductor_container)
         conductor_layout.setContentsMargins(0, 0, 0, 0)
-        conductor_layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        conductor_layout.setSpacing(0)  # <-- עודכן כדי לשלוט במרווחים מעל המוליך
+
+        # <-- חדש (סעיף 13): שדה מספרי למוליכות מעל המוליך
+        self.conductivity_spin = QDoubleSpinBox()
+        self.conductivity_spin.setRange(0.01, 1000.0)
+        self.conductivity_spin.setDecimals(2)
+        self.conductivity_spin.setSingleStep(0.1)
+        self.conductivity_spin.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.conductivity_spin.setFixedWidth(110)
 
         self.conductor_widget = QLabel()
         self.conductor_widget.setFixedSize(140, 36)
         self.conductor_widget.setStyleSheet("background-color: #94A3B8;")
+
+        # <-- עודכן (סעיף 13): מיקום המוליכות מעל המוליך תוך שמירה על המוליך במרכז הגופים
+        conductor_layout.addSpacing(30)
+        conductor_layout.addWidget(
+            self.conductivity_spin, 0, Qt.AlignmentFlag.AlignHCenter
+        )
+        conductor_layout.addSpacing(18)
         conductor_layout.addWidget(self.conductor_widget)
+        conductor_layout.addStretch()
 
         middle_column = QVBoxLayout()
         middle_column.setSpacing(10)
@@ -154,7 +170,6 @@ class MainWindow(QWidget):
         self.body1_temp_display.setValue(temperature)
 
     def body2_temperature_changed(self):
-        # <-- חדש (סעיף 12): חישוב עוצמת האדום ועדכון הצבע והמספר של גוף 2
         temperature = self.body2_slider.value()
         red_value = int(temperature * 255 / 200)
         self.body2_widget.setStyleSheet(
