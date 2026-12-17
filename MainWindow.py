@@ -1,27 +1,35 @@
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer  # <-- חדש: הוספת QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QDoubleSpinBox,
     QHBoxLayout,
     QLabel,
-    QPushButton,  # <-- חדש: הוספת כפתור
+    QPushButton,
     QSlider,
     QVBoxLayout,
     QWidget,
 )
 
+from Body import Body  # <-- חדש: ייבוא המחלקה הפיזיקלית
+
 
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.tick_count = 0  # <-- חדש: מונה לבדיקת קצב הטיימר בטרמינל
+        self.dt = 0.01          # <-- חדש: צעד זמן בשניות (100 הרץ)
+        self.elapsed_time = 0.0 # <-- חדש: זמן סימולציה מצטבר בשניות
+        self.tick_count = 0
 
-        # <-- חדש: יצירת טיימר לא-חוסם בקצב 10 הרץ (100ms בין תקתוק לתקתוק)
+        # <-- חדש: יאותחלו בסוף setupUI אחרי שנקבעים ערכי ברירת המחדל
+        self.body1 = None
+        self.body2 = None
+
+        # <-- עודכן: טיימר לא-חוסם בקצב 100 הרץ (10ms בין תקתוק לתקתוק)
         self.timer = QTimer(self)
-        self.timer.setInterval(100)
+        self.timer.setInterval(10)
         self.timer.timeout.connect(self.on_timer_tick)
 
         self.setupUI()
@@ -37,9 +45,8 @@ class MainWindow(QWidget):
         self.setObjectName("mainWindow")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(740, 560)  # <-- עודכן: הוגדל מעט בגובה עבור כפתור Start/Stop
+        self.resize(740, 560)
 
-        # <-- חדש: פריסה אנכית חיצונית (שורה עליונה: גופים, שורה תחתונה: כפתור)
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(40, 35, 40, 30)
         outer_layout.setSpacing(24)
@@ -237,7 +244,7 @@ class MainWindow(QWidget):
         bodies_layout.addSpacing(20)
         bodies_layout.addLayout(body2_slider_column)
 
-        # <-- חדש: שורת כפתור Start/Stop בתחתית
+        # שורת כפתור Start/Stop בתחתית
         controls_layout = QHBoxLayout()
         controls_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
@@ -261,42 +268,99 @@ class MainWindow(QWidget):
 
         self.conductivity_spin.setValue(1.0)
 
+        # <-- חדש: יצירת מופעי Body לפי ערכי ברירת המחדל
+        self.body1 = Body(
+            self.body1_mass_spin.value(),
+            self.body1_heat_capacity_spin.value(),
+            float(self.body1_slider.value()),
+        )
+        self.body2 = Body(
+            self.body2_mass_spin.value(),
+            self.body2_heat_capacity_spin.value(),
+            float(self.body2_slider.value()),
+        )
+
         # סנכרון ראשוני של הצבעים והמספרים מול הסליידרים
         self.body1_temperature_changed()
         self.body2_temperature_changed()
 
-    def body1_temperature_changed(self):
-        temperature = self.body1_slider.value()
-        red_value = int(temperature * 255 / 200)
-        self.body1_widget.setStyleSheet(
+    # <-- חדש: פונקציית עזר לעדכון צבע הגוף והתצוגה המספרית (float מדויק)
+    def update_body_visuals(self, widget, temp_display, temperature):
+        clamped_temp = max(0.0, min(200.0, temperature))
+        red_value = int(clamped_temp * 255 / 200)
+        widget.setStyleSheet(
             f"background-color: rgb({red_value}, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
         )
-        self.body1_temp_display.setValue(temperature)
+        temp_display.setValue(temperature)
+
+    def body1_temperature_changed(self):
+        temperature = self.body1_slider.value()
+        if self.body1 is not None:  # <-- חדש: מעדכן את הגוף הפיזיקלי כשהמשתמש גורר
+            self.body1.temperature = float(temperature)
+        self.update_body_visuals(self.body1_widget, self.body1_temp_display, temperature)
 
     def body2_temperature_changed(self):
         temperature = self.body2_slider.value()
-        red_value = int(temperature * 255 / 200)
-        self.body2_widget.setStyleSheet(
-            f"background-color: rgb({red_value}, 0, 0); border-radius: 10px; border: 2px solid #FFFFFF;"
-        )
-        self.body2_temp_display.setValue(temperature)
+        if self.body2 is not None:  # <-- חדש: מעדכן את הגוף הפיזיקלי כשהמשתמש גורר
+            self.body2.temperature = float(temperature)
+        self.update_body_visuals(self.body2_widget, self.body2_temp_display, temperature)
 
-    # <-- חדש: הפעלה ועצירה של הטיימר בלחיצה על הכפתור
     def toggle_simulation(self):
         if self.timer.isActive():
             self.timer.stop()
             self.start_stop_button.setText("Start")
             print("Simulation stopped.")
         else:
-            self.tick_count = 0
             self.timer.start()
             self.start_stop_button.setText("Stop")
-            print("Simulation started (10 Hz test).")
+            print("Simulation started (100 Hz, dt = 0.01s).")
 
-    # <-- חדש: פונקציה שרצה בכל תקתוק של הטיימר (10 פעמים בשנייה)
+    # <-- עודכן: חישוב מעבר החום הפיזיקלי בכל תקתוק (100 פעמים בשנייה)
     def on_timer_tick(self):
+        # סנכרון מסה וקיבול חום מהשדות כדי לאפשר שינוי גם בזמן ריצה
+        self.body1.mass = self.body1_mass_spin.value()
+        self.body1.heat_capacity = self.body1_heat_capacity_spin.value()
+        self.body2.mass = self.body2_mass_spin.value()
+        self.body2.heat_capacity = self.body2_heat_capacity_spin.value()
+        conductivity = self.conductivity_spin.value()
+
+        # חישוב כמות החום העוברת מגוף 1 לגוף 2 בצעד זמן dt
+        t1 = self.body1.temperature
+        t2 = self.body2.temperature
+        delta_q = conductivity * (t1 - t2) * self.dt
+
+        # הגנה מפני קפיצה מעבר לשיווי משקל במוליכות גבוהה מאוד או מסה זעירה
+        c1 = self.body1.mass * self.body1.heat_capacity
+        c2 = self.body2.mass * self.body2.heat_capacity
+        max_delta_q = (c1 * c2 / (c1 + c2)) * (t1 - t2)
+        if abs(delta_q) > abs(max_delta_q):
+            delta_q = max_delta_q
+
+        # העברת החום באמצעות add_heat (חום שיוצא מגוף אחד נכנס לשני)
+        new_t1 = self.body1.add_heat(-delta_q)
+        new_t2 = self.body2.add_heat(delta_q)
+
+        # עדכון הצבע והמספר לפי הערך המדויק (float)
+        self.update_body_visuals(self.body1_widget, self.body1_temp_display, new_t1)
+        self.update_body_visuals(self.body2_widget, self.body2_temp_display, new_t2)
+
+        # הזזת הסליידרים בלי לשלוח valueChanged שידרוס את השבר העשרוני
+        self.body1_slider.blockSignals(True)
+        self.body1_slider.setValue(round(new_t1))
+        self.body1_slider.blockSignals(False)
+
+        self.body2_slider.blockSignals(True)
+        self.body2_slider.setValue(round(new_t2))
+        self.body2_slider.blockSignals(False)
+
         self.tick_count += 1
-        print(f"Tick {self.tick_count} ({self.tick_count * 0.1:.1f}s)")
+        self.elapsed_time += self.dt
+
+        # הדפסה לטרמינל כל 0.5 שניות כדי לבדוק שימור אנרגיה בלי להציף את המסך
+        if self.tick_count % 50 == 0:
+            print(
+                f"t={self.elapsed_time:.1f}s | Body 1: {new_t1:.2f}°C | Body 2: {new_t2:.2f}°C | Sum: {new_t1 + new_t2:.2f}°C"
+            )
 
 
 if __name__ == "__main__":
