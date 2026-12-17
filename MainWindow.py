@@ -13,24 +13,28 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from Body import Body  # <-- חדש: ייבוא המחלקה הפיזיקלית
+from Body import Body
+from GraphWindow import GraphWindow  # <-- חדש: ייבוא חלון הגרף
 
 
 class MainWindow(QWidget):
     def __init__(self):
         super().__init__()
-        self.dt = 0.01          # <-- חדש: צעד זמן בשניות (100 הרץ)
-        self.elapsed_time = 0.0 # <-- חדש: זמן סימולציה מצטבר בשניות
+        self.dt = 0.01
+        self.elapsed_time = 0.0
         self.tick_count = 0
+        self._closing = False  # <-- חדש: דגל למניעת רקורסיה בסגירה משותפת
 
-        # <-- חדש: יאותחלו בסוף setupUI אחרי שנקבעים ערכי ברירת המחדל
         self.body1 = None
         self.body2 = None
 
-        # <-- עודכן: טיימר לא-חוסם בקצב 100 הרץ (10ms בין תקתוק לתקתוק)
         self.timer = QTimer(self)
         self.timer.setInterval(10)
         self.timer.timeout.connect(self.on_timer_tick)
+
+        # <-- חדש: יצירת חלון הגרף וחיבור הסיגנל של Clear Graph
+        self.graph_window = GraphWindow(main_window=self)
+        self.graph_window.cleared.connect(self.on_graph_cleared)
 
         self.setupUI()
 
@@ -45,10 +49,10 @@ class MainWindow(QWidget):
         self.setObjectName("mainWindow")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setWindowTitle("Heat Transfer Simulation")
-        self.resize(740, 560)
+        self.resize(720, 560)  # <-- עודכן מעט כך ששני החלונות ייכנסו זה ליד זה
 
         outer_layout = QVBoxLayout(self)
-        outer_layout.setContentsMargins(40, 35, 40, 30)
+        outer_layout.setContentsMargins(35, 35, 35, 30)
         outer_layout.setSpacing(24)
 
         bodies_layout = QHBoxLayout()
@@ -244,15 +248,24 @@ class MainWindow(QWidget):
         bodies_layout.addSpacing(20)
         bodies_layout.addLayout(body2_slider_column)
 
-        # שורת כפתור Start/Stop בתחתית
+        # שורת כפתורים בתחתית
         controls_layout = QHBoxLayout()
+        controls_layout.setSpacing(14)  # <-- חדש
         controls_layout.setAlignment(Qt.AlignmentFlag.AlignHCenter)
 
         self.start_stop_button = QPushButton("Start")
-        self.start_stop_button.setFixedWidth(160)
+        self.start_stop_button.setFixedWidth(150)
         self.start_stop_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.start_stop_button.clicked.connect(self.toggle_simulation)
+
+        # <-- חדש: כפתור להחזרת חלון הגרף לחזית אם הוקטן או הוסתר
+        self.graph_button = QPushButton("Show Graph")
+        self.graph_button.setFixedWidth(150)
+        self.graph_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.graph_button.clicked.connect(self.show_graph)
+
         controls_layout.addWidget(self.start_stop_button)
+        controls_layout.addWidget(self.graph_button)  # <-- חדש
 
         outer_layout.addLayout(bodies_layout)
         outer_layout.addLayout(controls_layout)
@@ -268,7 +281,7 @@ class MainWindow(QWidget):
 
         self.conductivity_spin.setValue(1.0)
 
-        # <-- חדש: יצירת מופעי Body לפי ערכי ברירת המחדל
+        # יצירת מופעי Body לפי ערכי ברירת המחדל
         self.body1 = Body(
             self.body1_mass_spin.value(),
             self.body1_heat_capacity_spin.value(),
@@ -284,7 +297,35 @@ class MainWindow(QWidget):
         self.body1_temperature_changed()
         self.body2_temperature_changed()
 
-    # <-- חדש: פונקציית עזר לעדכון צבע הגוף והתצוגה המספרית (float מדויק)
+    # <-- חדש: מיקום נקי של שני החלונות זה ליד זה במרכז המסך
+    def position_windows(self):
+        screen = QApplication.primaryScreen().availableGeometry()
+        gap = 16
+        total_width = self.width() + gap + self.graph_window.width()
+        start_x = max(screen.left() + 10, screen.left() + (screen.width() - total_width) // 2)
+        top_y = max(screen.top() + 30, screen.top() + (screen.height() - self.height()) // 2)
+        self.move(start_x, top_y)
+        self.graph_window.move(start_x + self.width() + gap, top_y)
+
+    # <-- חדש: הצגת חלון הגרף והבאתו לחזית
+    def show_graph(self):
+        self.graph_window.show()
+        self.graph_window.raise_()
+        self.graph_window.activateWindow()
+
+    # <-- חדש: איפוס שעון הסימולציה כשהמשתמש לוחץ Clear Graph
+    def on_graph_cleared(self):
+        self.elapsed_time = 0.0
+        self.tick_count = 0
+        if self.timer.isActive():
+            self.graph_window.start_new_run()
+            self.graph_window.add_data_point(
+                self.elapsed_time,
+                self.body1.temperature,
+                self.body2.temperature,
+                redraw=True,
+            )
+
     def update_body_visuals(self, widget, temp_display, temperature):
         clamped_temp = max(0.0, min(200.0, temperature))
         red_value = int(clamped_temp * 255 / 200)
@@ -295,13 +336,13 @@ class MainWindow(QWidget):
 
     def body1_temperature_changed(self):
         temperature = self.body1_slider.value()
-        if self.body1 is not None:  # <-- חדש: מעדכן את הגוף הפיזיקלי כשהמשתמש גורר
+        if self.body1 is not None:
             self.body1.temperature = float(temperature)
         self.update_body_visuals(self.body1_widget, self.body1_temp_display, temperature)
 
     def body2_temperature_changed(self):
         temperature = self.body2_slider.value()
-        if self.body2 is not None:  # <-- חדש: מעדכן את הגוף הפיזיקלי כשהמשתמש גורר
+        if self.body2 is not None:
             self.body2.temperature = float(temperature)
         self.update_body_visuals(self.body2_widget, self.body2_temp_display, temperature)
 
@@ -309,42 +350,50 @@ class MainWindow(QWidget):
         if self.timer.isActive():
             self.timer.stop()
             self.start_stop_button.setText("Start")
+            self.graph_window.refresh_plot()  # <-- חדש: רענון סופי של הנקודה האחרונה
             print("Simulation stopped.")
         else:
+            # <-- חדש: סנכרון מסה/קיבול ופתיחת הרצה חדשה בגרף עם נקודת התחלה
+            self.body1.mass = self.body1_mass_spin.value()
+            self.body1.heat_capacity = self.body1_heat_capacity_spin.value()
+            self.body2.mass = self.body2_mass_spin.value()
+            self.body2.heat_capacity = self.body2_heat_capacity_spin.value()
+
+            self.graph_window.start_new_run()
+            self.graph_window.add_data_point(
+                self.elapsed_time,
+                self.body1.temperature,
+                self.body2.temperature,
+                redraw=True,
+            )
+
             self.timer.start()
             self.start_stop_button.setText("Stop")
             print("Simulation started (100 Hz, dt = 0.01s).")
 
-    # <-- עודכן: חישוב מעבר החום הפיזיקלי בכל תקתוק (100 פעמים בשנייה)
     def on_timer_tick(self):
-        # סנכרון מסה וקיבול חום מהשדות כדי לאפשר שינוי גם בזמן ריצה
         self.body1.mass = self.body1_mass_spin.value()
         self.body1.heat_capacity = self.body1_heat_capacity_spin.value()
         self.body2.mass = self.body2_mass_spin.value()
         self.body2.heat_capacity = self.body2_heat_capacity_spin.value()
         conductivity = self.conductivity_spin.value()
 
-        # חישוב כמות החום העוברת מגוף 1 לגוף 2 בצעד זמן dt
         t1 = self.body1.temperature
         t2 = self.body2.temperature
         delta_q = conductivity * (t1 - t2) * self.dt
 
-        # הגנה מפני קפיצה מעבר לשיווי משקל במוליכות גבוהה מאוד או מסה זעירה
         c1 = self.body1.mass * self.body1.heat_capacity
         c2 = self.body2.mass * self.body2.heat_capacity
         max_delta_q = (c1 * c2 / (c1 + c2)) * (t1 - t2)
         if abs(delta_q) > abs(max_delta_q):
             delta_q = max_delta_q
 
-        # העברת החום באמצעות add_heat (חום שיוצא מגוף אחד נכנס לשני)
         new_t1 = self.body1.add_heat(-delta_q)
         new_t2 = self.body2.add_heat(delta_q)
 
-        # עדכון הצבע והמספר לפי הערך המדויק (float)
         self.update_body_visuals(self.body1_widget, self.body1_temp_display, new_t1)
         self.update_body_visuals(self.body2_widget, self.body2_temp_display, new_t2)
 
-        # הזזת הסליידרים בלי לשלוח valueChanged שידרוס את השבר העשרוני
         self.body1_slider.blockSignals(True)
         self.body1_slider.setValue(round(new_t1))
         self.body1_slider.blockSignals(False)
@@ -356,11 +405,27 @@ class MainWindow(QWidget):
         self.tick_count += 1
         self.elapsed_time += self.dt
 
-        # הדפסה לטרמינל כל 0.5 שניות כדי לבדוק שימור אנרגיה בלי להציף את המסך
+        # <-- חדש: שמירת כל נקודה ב-100Hz ורענון גרפי חלק כל 0.1 שניות
+        self.graph_window.add_data_point(
+            self.elapsed_time,
+            new_t1,
+            new_t2,
+            redraw=(self.tick_count % 10 == 0),
+        )
+
         if self.tick_count % 50 == 0:
             print(
                 f"t={self.elapsed_time:.1f}s | Body 1: {new_t1:.2f}°C | Body 2: {new_t2:.2f}°C | Sum: {new_t1 + new_t2:.2f}°C"
             )
+
+    # <-- חדש: סגירת MainWindow עוצרת את הטיימר וסוגרת גם את GraphWindow
+    def closeEvent(self, event):
+        if not self._closing:
+            self._closing = True
+            self.timer.stop()
+            if self.graph_window is not None:
+                self.graph_window.close()
+        event.accept()
 
 
 if __name__ == "__main__":
@@ -372,5 +437,7 @@ if __name__ == "__main__":
         app.setStyleSheet(style_path.read_text(encoding="utf-8"))
 
     window = MainWindow()
+    window.position_windows()  # <-- חדש
     window.show()
+    window.graph_window.show()  # <-- חדש: פתיחת שני החלונות יחד
     app.exec()
